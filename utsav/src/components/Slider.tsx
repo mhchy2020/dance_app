@@ -1,14 +1,14 @@
 import SliderItem from "@/components/SliderItem";
-import { LayoutChangeEvent, View } from "react-native";
+import { ImageSourcePropType, LayoutChangeEvent, View } from "react-native";
 import { useState } from "react";
 import Animated, {
   useAnimatedScrollHandler,
   useSharedValue,
 } from "react-native-reanimated";
-import { item } from "@/types/sliderItemType";
+import { events as highlights } from "@/types/event";
 
 type props = {
-  data: item[];
+  data: highlights[];
 };
 
 export default function Slider({ data }: props) {

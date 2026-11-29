@@ -1,5 +1,8 @@
+import { apiRequest } from "@/api/client";
 import { COLORS } from "@/constants/color";
 import { images } from "@/data/sliderImages";
+import { format } from "@/utils/format";
+import { tokenStorage } from "@/utils/getToken";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { router } from "expo-router";
 import {
@@ -12,13 +15,45 @@ import {
 } from "react-native";
 
 type props = {
-  image: keyof typeof images;
-  date: string;
+  id: string;
   title: string;
-  description: string;
+  date: string;
+  time: string;
+  location: string;
+  image: keyof typeof images;
 };
 
-export default function EventCard({ image, date, title, description }: props) {
+export default function EventCard({
+  id,
+  title,
+  date,
+  time,
+  location,
+  image,
+}: props) {
+  // const handleGetEvent = async (eventId: string) => {
+  //   router.push("/upcomingEvents");
+  //   // try {
+  //   //   const result = await apiRequest(`/events/${eventId}`);
+  //   //   console.log(result);
+  //   // } catch (err) {
+  //   //   console.log("ERROR", err);
+  //   // }
+  // };
+
+  // const deleteEvent = async (eventId: string) => {
+  //   try {
+  //     const accessToken = await tokenStorage.getAccessToken();
+
+  //     const result = await apiRequest(`/events/${eventId}`, {
+  //       method: "DELETE",
+  //       token: accessToken,
+  //     });
+  //   } catch (err) {
+  //     console.log("ERROR", err);
+  //   }
+  // };
+
   return (
     <View style={styles.container}>
       <View style={{ flexDirection: "row" }}>
@@ -31,22 +66,22 @@ export default function EventCard({ image, date, title, description }: props) {
                 size={15}
                 color={COLORS.primary}
               />
-              <Text style={styles.date}>{date}</Text>
+              <Text style={styles.date}>{format.Date(date)}</Text>
             </View>
 
             <View style={styles.dateTimeContainer}>
               <Ionicons name="time-outline" size={15} color={COLORS.primary} />
-              <Text style={styles.date}>10.00 AM</Text>
+              <Text style={styles.date}>{format.Time(time)}</Text>
             </View>
           </View>
 
           <Text numberOfLines={2} ellipsizeMode="tail" style={styles.title}>
             {title}
           </Text>
-          <Text style={styles.location}>Sydney Olympic Park</Text>
+          <Text style={styles.location}>{location}</Text>
         </View>
         <Pressable
-          onPress={() => router.push("/upcomingEvents")}
+          onPress={() => router.push(`/event/${id}`)}
           style={{ alignSelf: "center" }}
         >
           <Ionicons

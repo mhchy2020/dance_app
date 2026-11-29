@@ -9,7 +9,7 @@ type props = {
 export default function Loader({ message }: props) {
   return (
     <SafeAreaView style={styles.container}>
-      <ActivityIndicator size="large" color="#b86de3" />
+      <ActivityIndicator size="large" color={COLORS.primary} />
       <Text style={styles.message}>{message}</Text>
     </SafeAreaView>
   );

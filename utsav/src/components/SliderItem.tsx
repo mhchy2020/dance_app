@@ -1,10 +1,4 @@
-import {
-  Dimensions,
-  Image,
-  ImageSourcePropType,
-  StyleSheet,
-  Text,
-} from "react-native";
+import { Dimensions, Image, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
   Extrapolation,
@@ -12,11 +6,11 @@ import Animated, {
   SharedValue,
   useAnimatedStyle,
 } from "react-native-reanimated";
-import { item } from "@/types/sliderItemType";
+import { events } from "@/types/event";
 
 type props = {
   index: number;
-  item: item;
+  item: events;
   pageWidth: number;
   scrollX: SharedValue<number>;
 };
@@ -68,10 +62,14 @@ export default function SliderItem({ index, item, pageWidth, scrollX }: props) {
         colors={["transparent", "rgba(0,0,0,0.8)"]}
         style={styles.background}
       >
-        <Text style={[styles.itemText, { fontFamily: "gantariRegular" }]}>
-          {item.name}
-        </Text>
-        <Text style={styles.itemText}>{item.description}</Text>
+        <View>
+          <Text style={[styles.itemText, { fontFamily: "gantariRegular" }]}>
+            {item.title}
+          </Text>
+          <Text numberOfLines={2} ellipsizeMode="head" style={styles.itemText}>
+            {item.description}
+          </Text>
+        </View>
       </LinearGradient>
     </Animated.View>
   );
@@ -89,6 +87,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   background: {
+    flexDirection: "row",
+    alignItems: "flex-end",
     position: "absolute",
     height: 400,
     width: 300,

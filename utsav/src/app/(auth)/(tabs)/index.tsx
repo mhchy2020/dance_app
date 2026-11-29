@@ -1,5 +1,5 @@
 import Slider from "@/components/Slider";
-import { data } from "@/data/sliderImages";
+import { images } from "@/data/sliderImages";
 import { COLORS } from "@/constants/color";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useEffect, useState } from "react";
@@ -16,7 +16,39 @@ import EventCard from "@/components/eventCard";
 import { router } from "expo-router";
 import { useAuth } from "@/context/authContext";
 import { apiRequest } from "@/api/client";
-import { getEventsResponse } from "@/types/apiResponseTypes";
+import { getEventsResponse } from "@/types/apiResponse";
+
+const dummyEvents = [
+  {
+    description: "First ever Bollywood Kathak",
+    event_date: "20-11-2026",
+    id: "a3401616-1e5e-4233-b983-611dbca65b9e",
+    location: "Harris Park",
+    start_time: "17:00:00",
+    title: "Bollywood Kathak",
+  },
+];
+
+const dummyHighlights = [
+  {
+    description: "Witness this beautiful dance form",
+    event_date: "14-11-2026",
+    id: "a0a4a63e-6523-43db-a029-25ef2a70fc3f",
+    location: "Regents Park",
+    start_time: "10:00:00",
+    title: "Bharatnatyam",
+    image: images.salsa,
+  },
+  {
+    description: "Get ready to move your body",
+    event_date: "10-11-2026",
+    id: "addaaae4-1a1d-4dd1-8d66-4182f0afb927",
+    location: "McDonald Stadium",
+    start_time: null,
+    title: "Zumba Classes",
+    image: images.ballerina,
+  },
+];
 
 export default function Index() {
   const insets = useSafeAreaInsets();
@@ -28,15 +60,30 @@ export default function Index() {
   const handleClearSearch = () => setSearchQuery("");
 
   const getEvents = async () => {
-    const result = await apiRequest<getEventsResponse>("/events", {
-      method: "GET",
-    });
+    const result = await apiRequest<getEventsResponse>(
+      "/events?is_highlight=false",
+      {
+        method: "GET",
+      },
+    );
     const events = result.data;
-    console.log(events);
+    console.log("[EVENTS]:", events);
+  };
+
+  const getHighlights = async () => {
+    const result = await apiRequest<getEventsResponse>(
+      "/events?is_highlight=true",
+      {
+        method: "GET",
+      },
+    );
+    const highlights = result.data;
+    console.log("[HIGHLIGHTS]:", highlights);
   };
 
   useEffect(() => {
     getEvents();
+    getHighlights();
   }, []);
 
   return (
@@ -147,18 +194,17 @@ export default function Index() {
             marginVertical: 10,
           }}
         >
-          <EventCard
-            image={"ballerina"}
-            date={"4 APR"}
-            title={"Ballerina Dance"}
-            description={"description"}
-          />
-          <EventCard
-            image={"flamenco"}
-            date={"4 OCT"}
-            title={"Flamenco Dance"}
-            description={"description"}
-          />
+          {dummyEvents.map((e) => (
+            <EventCard
+              key={e.id}
+              id={e.id}
+              image={"ballerina"}
+              date={e.event_date}
+              time={e.start_time}
+              title={e.title}
+              location={e.location}
+            />
+          ))}
         </View>
       </View>
 
@@ -171,7 +217,7 @@ export default function Index() {
       >
         EVENT HIGHLIGHTS
       </Text>
-      <Slider data={data} />
+      <Slider data={dummyHighlights} />
       <Text
         style={{
           fontSize: 20,

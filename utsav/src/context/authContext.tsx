@@ -10,15 +10,14 @@ import {
   useState,
 } from "react";
 import {
-  User,
-  authContextType,
   LoginResponse,
   RegisterResponse,
   userProfileResponse,
-} from "@/types/apiResponseTypes";
+} from "@/types/apiResponse";
 
 import { router } from "expo-router";
 import { tokenStorage } from "@/utils/getToken";
+import { authContextType, User } from "@/types/user";
 
 //CREATE a provider component
 // --> this defines the variable or states that needs to be shared globally across the components

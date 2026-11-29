@@ -28,7 +28,7 @@ export const eventController = {
   ) => {
     const { is_highlight }= req.query
     const values: boolean[] = [];
-    let query = `SELECT title, TO_CHAR(event_date, 'DD-MM-YYYY') AS event_date, start_time, location, description FROM events`;
+    let query = `SELECT id, title, TO_CHAR(event_date, 'DD-MM-YYYY') AS event_date, start_time, location, description FROM events`;
 
     if (is_highlight!==undefined) {
       query += ` WHERE is_highlight=$1`;

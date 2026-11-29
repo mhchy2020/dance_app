@@ -16,6 +16,32 @@ import ImageScrollView from "@/components/ImageScrollView";
 import { apiRequest } from "@/api/client";
 import { useAuth } from "@/context/authContext";
 import { tokenStorage } from "@/utils/getToken";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { format } from "@/utils/format";
+
+const months = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+type eventForm = {
+  title: string;
+  eventDate: string;
+  startTime: string;
+  location: string;
+  description: string;
+  images: string[];
+};
 
 export default function AddEvent() {
   const insets = useSafeAreaInsets();
@@ -24,6 +50,73 @@ export default function AddEvent() {
 
   const [contentHeight, setContentHeight] = useState<number>(50);
   const [pickedImagesUri, setPickedImagesUri] = useState<string[]>([]);
+
+  const [eventForm, setEventForm] = useState<eventForm>({
+    title: "",
+    eventDate: "",
+    startTime: "",
+    location: "",
+    description: "",
+    images: [],
+  });
+
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showTimePicker, setShowTimePicker] = useState(false);
+
+  const isDisabled = Object.values(eventForm).some((value) => {
+    if (Array.isArray(value)) {
+      return false;
+    }
+    if (typeof value === "string") {
+      return !value.trim();
+    }
+    return false;
+  });
+
+  const handleSetDate = (date: Date) => {
+    setShowDatePicker(false);
+    handleInputChange(
+      "eventDate",
+      date.toLocaleDateString("en-AU", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
+    );
+  };
+
+  const handleDateFormat = () => {
+    const [day, month, year] = eventForm.eventDate.split(" ");
+    return new Date(Number(year), months.indexOf(month), Number(day));
+  };
+
+  const handleSetTime = (time: Date) => {
+    console.log(time);
+    setShowTimePicker(false);
+
+    handleInputChange(
+      "startTime",
+      time.toLocaleTimeString("en-AU", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      }),
+    );
+  };
+
+  const handleTimeFormat = () => {
+    const [timePart, modifier] = eventForm.startTime.split(/\s+/);
+
+    let [hours, minutes] = timePart.split(":").map(Number);
+
+    if (modifier === "pm" && hours !== 12) hours += 12;
+    if (modifier === "am" && hours === 12) hours = 0;
+
+    const date = new Date();
+    date.setHours(hours, minutes, 0, 0);
+    return date;
+  };
 
   const pickImages = async () => {
     if (pickedImagesUri.length >= 5) {
@@ -46,19 +139,24 @@ export default function AddEvent() {
     }
   };
 
+  const handleInputChange = (field: string, value: string) => {
+    setEventForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const validateForm = () => {};
+
+  // const handlePublishEvent = () => {
+  //   console.log(eventForm);
+  //   console.log("DISABLED:", isDisabled);
+  // };
+
   const handlePublishEvent = async () => {
+    console.log(eventForm);
     const accessToken = await tokenStorage.getAccessToken();
     try {
       const result = await apiRequest("/events", {
         method: "POST",
-        body: {
-          title: "Bharatnatyam",
-          startDate: "2026/11/14",
-          startTime: "10:00AM",
-          location: "Regents Park",
-          description: "Witness this beautiful dance form",
-          Images: [],
-        },
+        body: eventForm,
         token: accessToken,
       });
       console.log(result);
@@ -84,26 +182,76 @@ export default function AddEvent() {
           <Text style={[styles.primaryHdr, { fontSize: 24 }]}>THE DETAILS</Text>
           <View style={styles.fieldView}>
             <Text style={styles.fieldName}>Event Title</Text>
-            <TextInput style={styles.input} cursorColor={COLORS.primary} />
+            <TextInput
+              value={eventForm.title}
+              style={styles.input}
+              cursorColor={COLORS.primary}
+              onChangeText={(text) => handleInputChange("title", text)}
+            />
           </View>
           <View style={{ flexDirection: "row", gap: 10 }}>
             <View style={[styles.fieldView, { flex: 1 }]}>
               <Text style={styles.fieldName}>Date</Text>
-              <TextInput style={styles.input} cursorColor={COLORS.primary} />
+              <View
+                style={[
+                  styles.input,
+                  {
+                    flexDirection: "row",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  },
+                ]}
+              >
+                <Text style={{ flex: 1 }}>{eventForm.eventDate}</Text>
+                <Pressable onPress={() => setShowDatePicker(true)}>
+                  <Ionicons
+                    name="calendar-outline"
+                    color={COLORS.primary}
+                    size={24}
+                  />
+                </Pressable>
+              </View>
             </View>
             <View style={[styles.fieldView, { flex: 1 }]}>
               <Text style={styles.fieldName}>Start Time</Text>
-              <TextInput style={styles.input} cursorColor={COLORS.primary} />
+              <View
+                style={[
+                  styles.input,
+                  {
+                    flexDirection: "row",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  },
+                ]}
+              >
+                <Text style={{ flex: 1 }}>
+                  {eventForm.startTime !== "" &&
+                    format.Time(eventForm.startTime)}
+                </Text>
+                <Pressable onPress={() => setShowTimePicker(true)}>
+                  <Ionicons
+                    name="time-outline"
+                    color={COLORS.primary}
+                    size={24}
+                  />
+                </Pressable>
+              </View>
             </View>
           </View>
 
           <View style={styles.fieldView}>
             <Text style={styles.fieldName}>Location</Text>
-            <TextInput style={styles.input} cursorColor={COLORS.primary} />
+            <TextInput
+              value={eventForm.location}
+              style={styles.input}
+              cursorColor={COLORS.primary}
+              onChangeText={(text) => handleInputChange("location", text)}
+            />
           </View>
           <View style={styles.fieldView}>
             <Text style={styles.fieldName}>Description</Text>
             <TextInput
+              value={eventForm.description}
               multiline
               textAlignVertical="top"
               cursorColor={COLORS.primary}
@@ -114,6 +262,7 @@ export default function AddEvent() {
                 styles.input,
                 { height: Math.max(contentHeight, 80), maxHeight: 120 },
               ]}
+              onChangeText={(text) => handleInputChange("description", text)}
             />
           </View>
           <View style={styles.fieldView}>
@@ -149,9 +298,37 @@ export default function AddEvent() {
             Add up to 5 images
           </Text>
         </View>
+        <View>
+          {showDatePicker && (
+            <DateTimePicker
+              value={handleDateFormat()}
+              mode="date"
+              display="calendar"
+              onValueChange={(_, date) => handleSetDate(date)}
+              onDismiss={() => setShowDatePicker(false)}
+              minimumDate={new Date()}
+            />
+          )}
+        </View>
+        <View>
+          {showTimePicker && (
+            <DateTimePicker
+              value={handleTimeFormat()}
+              mode="time"
+              display="clock"
+              onValueChange={(_, time) => handleSetTime(time)}
+              onDismiss={() => setShowTimePicker(false)}
+            />
+          )}
+        </View>
       </ScrollView>
       <Pressable
-        style={[styles.publishButton, { marginBottom: insets.bottom }]}
+        style={[
+          styles.publishButton,
+          isDisabled && styles.disabledPublishButton,
+          { marginBottom: insets.bottom },
+        ]}
+        disabled={isDisabled}
         onPress={handlePublishEvent}
       >
         <Text style={styles.buttonTxt}>Publish event</Text>
@@ -225,6 +402,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderRadius: 10,
+  },
+  disabledPublishButton: {
+    backgroundColor: "#c6aee2",
   },
   buttonTxt: {
     color: "#fff",

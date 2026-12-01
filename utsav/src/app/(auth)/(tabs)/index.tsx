@@ -17,6 +17,7 @@ import { router } from "expo-router";
 import { useAuth } from "@/context/authContext";
 import { apiRequest } from "@/api/client";
 import { getEventsResponse } from "@/types/apiResponse";
+import { events, highlights } from "@/types/event";
 
 const dummyEvents = [
   {
@@ -57,6 +58,9 @@ export default function Index() {
 
   const [searchQuery, setSearchQuery] = useState<string>("");
 
+  const [events, setEvents] = useState<events[]>([]);
+  const [highlights, setHighlights] = useState<highlights[]>([]);
+
   const handleClearSearch = () => setSearchQuery("");
 
   const getEvents = async () => {
@@ -68,6 +72,7 @@ export default function Index() {
     );
     const events = result.data;
     console.log("[EVENTS]:", events);
+    setEvents(events);
   };
 
   const getHighlights = async () => {
@@ -79,6 +84,7 @@ export default function Index() {
     );
     const highlights = result.data;
     console.log("[HIGHLIGHTS]:", highlights);
+    setHighlights(highlights);
   };
 
   useEffect(() => {
@@ -194,7 +200,7 @@ export default function Index() {
             marginVertical: 10,
           }}
         >
-          {dummyEvents.map((e) => (
+          {events.map((e) => (
             <EventCard
               key={e.id}
               id={e.id}
@@ -217,16 +223,7 @@ export default function Index() {
       >
         EVENT HIGHLIGHTS
       </Text>
-      <Slider data={dummyHighlights} />
-      <Text
-        style={{
-          fontSize: 20,
-          fontFamily: "gantariBold",
-        }}
-      >
-        Meet the Community
-      </Text>
-      {/* </View> */}
+      <Slider data={highlights} />
     </ScrollView>
   );
 }

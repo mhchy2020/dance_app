@@ -18,6 +18,7 @@ import { useAuth } from "@/context/authContext";
 import { tokenStorage } from "@/utils/getToken";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { format } from "@/utils/format";
+import { eventForm } from "@/types/event";
 
 const months = [
   "Jan",
@@ -34,15 +35,6 @@ const months = [
   "Dec",
 ];
 
-type eventForm = {
-  title: string;
-  eventDate: string;
-  startTime: string;
-  location: string;
-  description: string;
-  images: string[];
-};
-
 export default function AddEvent() {
   const insets = useSafeAreaInsets();
 
@@ -51,14 +43,16 @@ export default function AddEvent() {
   const [contentHeight, setContentHeight] = useState<number>(50);
   const [pickedImagesUri, setPickedImagesUri] = useState<string[]>([]);
 
-  const [eventForm, setEventForm] = useState<eventForm>({
+  const eventFormInitialState = {
     title: "",
     eventDate: "",
     startTime: "",
     location: "",
     description: "",
     images: [],
-  });
+  };
+
+  const [eventForm, setEventForm] = useState<eventForm>(eventFormInitialState);
 
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
@@ -145,10 +139,9 @@ export default function AddEvent() {
 
   const validateForm = () => {};
 
-  // const handlePublishEvent = () => {
-  //   console.log(eventForm);
-  //   console.log("DISABLED:", isDisabled);
-  // };
+  const resetEventForm = () => {
+    setEventForm(eventFormInitialState);
+  };
 
   const handlePublishEvent = async () => {
     console.log(eventForm);
@@ -160,6 +153,8 @@ export default function AddEvent() {
         token: accessToken,
       });
       console.log(result);
+      resetEventForm();
+      router.back();
     } catch (err) {
       console.log(err);
     }

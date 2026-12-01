@@ -13,8 +13,27 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import ImageScrollView from "@/components/ImageScrollView";
+import { highlightForm } from "@/types/event";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { tokenStorage } from "@/utils/getToken";
+import { apiRequest } from "@/api/client";
 
 const MAX_IMAGES = 5;
+
+const months = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 export default function AddEventHighlight() {
   const insets = useSafeAreaInsets();
@@ -22,6 +41,47 @@ export default function AddEventHighlight() {
   const [contentHeight, setContentHeight] = useState<number>(50);
 
   const [pickedImagesUri, setPickedImagesUri] = useState<string[]>([]);
+
+  const highlightsFormInitialState = {
+    title: "",
+    eventDate: "",
+    location: "",
+    description: "",
+    images: [],
+  };
+
+  const [highlightForm, sethighlightForm] = useState<highlightForm>(
+    highlightsFormInitialState,
+  );
+
+  const [showDatePicker, setShowDatePicker] = useState(false);
+
+  const handleDateFormat = () => {
+    const [day, month, year] = highlightForm.eventDate.split(" ");
+    return new Date(Number(year), months.indexOf(month), Number(day));
+  };
+
+  const handleSetDate = (date: Date) => {
+    setShowDatePicker(false);
+    handleInputChange(
+      "eventDate",
+      date.toLocaleDateString("en-AU", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
+    );
+  };
+
+  const isDisabled = Object.values(highlightForm).some((value) => {
+    if (Array.isArray(value)) {
+      return false;
+    }
+    if (typeof value === "string") {
+      return !value.trim();
+    }
+    return false;
+  });
 
   const pickImages = async () => {
     if (pickedImagesUri.length === MAX_IMAGES) {
@@ -41,6 +101,35 @@ export default function AddEventHighlight() {
         ...prev,
         ...result.assets.map((asset) => asset.uri),
       ]);
+    }
+  };
+
+  const resetEventForm = () => {
+    sethighlightForm(highlightsFormInitialState);
+  };
+
+  const handleInputChange = (field: string, value: string) => {
+    sethighlightForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  // const handlePublishHighlight = () => {
+  //   console.log(highlightForm);
+  // };
+
+  const handlePublishHighlight = async () => {
+    console.log(highlightForm);
+    const accessToken = await tokenStorage.getAccessToken();
+    try {
+      const result = await apiRequest("/events", {
+        method: "POST",
+        body: { ...highlightForm, is_highlight: true },
+        token: accessToken,
+      });
+      console.log(result);
+      resetEventForm();
+      router.back();
+    } catch (err) {
+      console.log(err);
     }
   };
 
@@ -64,21 +153,51 @@ export default function AddEventHighlight() {
           <Text style={[styles.primaryHdr, { fontSize: 24 }]}>THE RECAP</Text>
           <View style={styles.fieldView}>
             <Text style={styles.fieldName}>Highlight Title</Text>
-            <TextInput style={styles.input} cursorColor={COLORS.primary} />
+            <TextInput
+              value={highlightForm.title}
+              style={styles.input}
+              cursorColor={COLORS.primary}
+              onChangeText={(text) => handleInputChange("title", text)}
+            />
           </View>
 
-          <View style={[styles.fieldView, { flex: 1 }]}>
+          <View style={[styles.fieldView, {}]}>
             <Text style={styles.fieldName}>Event Date</Text>
-            <TextInput style={styles.input} cursorColor={COLORS.primary} />
+            {/* <TextInput style={styles.input} cursorColor={COLORS.primary} /> */}
+            <View
+              style={[
+                styles.input,
+                {
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                },
+              ]}
+            >
+              <Text style={{ flex: 1 }}>{highlightForm.eventDate}</Text>
+              <Pressable onPress={() => setShowDatePicker(true)}>
+                <Ionicons
+                  name="calendar-outline"
+                  color={COLORS.primary}
+                  size={24}
+                />
+              </Pressable>
+            </View>
           </View>
 
           <View style={styles.fieldView}>
             <Text style={styles.fieldName}>Location</Text>
-            <TextInput style={styles.input} cursorColor={COLORS.primary} />
+            <TextInput
+              value={highlightForm.location}
+              style={styles.input}
+              cursorColor={COLORS.primary}
+              onChangeText={(text) => handleInputChange("location", text)}
+            />
           </View>
           <View style={styles.fieldView}>
             <Text style={styles.fieldName}>Description</Text>
             <TextInput
+              value={highlightForm.description}
               multiline
               textAlignVertical="top"
               cursorColor={COLORS.primary}
@@ -89,10 +208,10 @@ export default function AddEventHighlight() {
                 styles.input,
                 { height: Math.max(contentHeight, 80), maxHeight: 120 },
               ]}
+              onChangeText={(text) => handleInputChange("description", text)}
             />
           </View>
           <View style={styles.fieldView}>
-            {/* <Text style={styles.fieldName}>Images</Text> */}
             <View
               style={{
                 flexDirection: "row",
@@ -125,8 +244,26 @@ export default function AddEventHighlight() {
             Share your best moments
           </Text>
         </View>
+        <View>
+          {showDatePicker && (
+            <DateTimePicker
+              value={handleDateFormat()}
+              mode="date"
+              display="calendar"
+              onValueChange={(_, date) => handleSetDate(date)}
+              onDismiss={() => setShowDatePicker(false)}
+              minimumDate={new Date()}
+            />
+          )}
+        </View>
       </ScrollView>
-      <Pressable style={styles.publishButton}>
+      <Pressable
+        style={[
+          styles.publishButton,
+          isDisabled && styles.disabledPublishButton,
+        ]}
+        onPress={handlePublishHighlight}
+      >
         <Text style={styles.buttonTxt}>Publish highlight</Text>
         <Ionicons
           name="arrow-forward-outline"
@@ -197,6 +334,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderRadius: 10,
+  },
+  disabledPublishButton: {
+    backgroundColor: "#c6aee2",
   },
   buttonTxt: {
     color: "#fff",

@@ -17,7 +17,7 @@ export const eventRepository = {
     let values = [
       title,
       eventDate,
-      startTime,
+      ...(is_highlight ? [] : [startTime]),
       location,
       description,
       images,
@@ -26,8 +26,8 @@ export const eventRepository = {
 
     if (is_highlight) {
       query = `INSERT into events 
-                    (title, event_date, start_time, location, description, images, is_highlight)
-                     values ($1,$2,$3,$4,$5,$6,$7)`;
+                    (title, event_date, location, description, images, is_highlight)
+                     values ($1,$2,$3,$4,$5,$6)`;
     }
 
     const result = await db.query(query, values);

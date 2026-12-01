@@ -19,7 +19,7 @@ type props = {
   title: string;
   date: string;
   time: string;
-  location: string;
+  location: string | undefined;
   image: keyof typeof images;
 };
 

@@ -6,11 +6,11 @@ import Animated, {
   SharedValue,
   useAnimatedStyle,
 } from "react-native-reanimated";
-import { events } from "@/types/event";
+import { events, highlights } from "@/types/event";
 
 type props = {
   index: number;
-  item: events;
+  item: highlights;
   pageWidth: number;
   scrollX: SharedValue<number>;
 };

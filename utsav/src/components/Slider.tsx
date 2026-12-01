@@ -5,7 +5,7 @@ import Animated, {
   useAnimatedScrollHandler,
   useSharedValue,
 } from "react-native-reanimated";
-import { events as highlights } from "@/types/event";
+import { highlights } from "@/types/event";
 
 type props = {
   data: highlights[];

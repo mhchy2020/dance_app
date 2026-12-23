@@ -1,6 +1,6 @@
 import { COLORS } from "@/constants/color";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { router } from "expo-router";
+import { Color, router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -72,6 +72,31 @@ export default function Dashboard() {
           </View>
         </Pressable>
       </View>
+
+      <Pressable
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 10,
+          height: 50,
+          paddingHorizontal: 10,
+          backgroundColor: "#ebebeb",
+          borderRadius: 10,
+        }}
+        onPress={() => router.push("/manageEvent")}
+      >
+        <Ionicons name="cog-outline" size={24} color={COLORS.primary} />
+        <Text
+          style={{
+            fontFamily: "gantariBold",
+            fontSize: 17,
+            letterSpacing: 0.5,
+            color: COLORS.primary,
+          }}
+        >
+          Manage events
+        </Text>
+      </Pressable>
     </View>
   );
 }

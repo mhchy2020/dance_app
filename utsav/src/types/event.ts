@@ -28,9 +28,10 @@ export type highlightForm = {
 };
 
 export type eventForm = {
+  id?: string;
   title: string;
-  eventDate: string;
-  startTime: string;
+  event_date: string;
+  start_time: string;
   location: string;
   description: string;
   images: string[];

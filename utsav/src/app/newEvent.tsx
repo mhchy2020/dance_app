@@ -1,6 +1,6 @@
 import { COLORS } from "@/constants/color";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
   Pressable,
@@ -13,12 +13,14 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import ImageScrollView from "@/components/ImageScrollView";
-import { apiRequest } from "@/api/client";
-import { useAuth } from "@/context/authContext";
-import { tokenStorage } from "@/utils/getToken";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { format } from "@/utils/format";
 import { eventForm } from "@/types/event";
+import { isEqual, omitBy, trim } from "lodash";
+import {
+  useCreateEventMutation,
+  useUpdateEventMutation,
+} from "@/api/queries/events.queries";
 
 const months = [
   "Jan",
@@ -38,26 +40,49 @@ const months = [
 export default function AddEvent() {
   const insets = useSafeAreaInsets();
 
-  const { user } = useAuth();
+  const params = useLocalSearchParams<{ event?: string }>();
+  const eventParams: eventForm = params.event ? JSON.parse(params.event) : null;
+
+  const isEditMode = !!eventParams?.id;
 
   const [contentHeight, setContentHeight] = useState<number>(50);
   const [pickedImagesUri, setPickedImagesUri] = useState<string[]>([]);
 
-  const eventFormInitialState = {
-    title: "",
-    eventDate: "",
-    startTime: "",
-    location: "",
-    description: "",
-    images: [],
-  };
+  const eventFormInitialState = isEditMode
+    ? {
+        ...eventParams,
+        event_date: format.DateFormatOne(eventParams.event_date),
+      }
+    : {
+        title: "",
+        event_date: "",
+        start_time: "",
+        location: "",
+        description: "",
+        images: [],
+      };
+
+  // console.log("[EVENTPARAMS]: ", eventParams);
 
   const [eventForm, setEventForm] = useState<eventForm>(eventFormInitialState);
 
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
 
-  const isDisabled = Object.values(eventForm).some((value) => {
+  // console.log(eventForm);
+
+  const trimSpaces = (): eventForm => {
+    return Object.fromEntries(
+      Object.entries(eventForm).map(([key, value]) => [
+        key,
+        typeof value === "string" ? value.trim() : value,
+      ]),
+    ) as eventForm;
+  };
+
+  const hasChanged = !isEqual(eventFormInitialState, trimSpaces());
+
+  const isEmpty = Object.values(eventForm).some((value) => {
     if (Array.isArray(value)) {
       return false;
     }
@@ -67,10 +92,21 @@ export default function AddEvent() {
     return false;
   });
 
+  const isDisabled = isEmpty || (isEditMode && !hasChanged);
+
+  // console.log(
+  //   JSON.stringify({
+  //     isEmpty: isEmpty,
+  //     hasChanged: hasChanged,
+  //     disable: isDisabled,
+  //     editMode: isEditMode,
+  //   }),
+  // );
+
   const handleSetDate = (date: Date) => {
     setShowDatePicker(false);
     handleInputChange(
-      "eventDate",
+      "event_date",
       date.toLocaleDateString("en-AU", {
         day: "numeric",
         month: "short",
@@ -80,7 +116,7 @@ export default function AddEvent() {
   };
 
   const handleDateFormat = () => {
-    const [day, month, year] = eventForm.eventDate.split(" ");
+    const [day, month, year] = eventForm.event_date.split(" ");
     return new Date(Number(year), months.indexOf(month), Number(day));
   };
 
@@ -89,7 +125,7 @@ export default function AddEvent() {
     setShowTimePicker(false);
 
     handleInputChange(
-      "startTime",
+      "start_time",
       time.toLocaleTimeString("en-AU", {
         hour: "2-digit",
         minute: "2-digit",
@@ -100,7 +136,7 @@ export default function AddEvent() {
   };
 
   const handleTimeFormat = () => {
-    const [timePart, modifier] = eventForm.startTime.split(/\s+/);
+    const [timePart, modifier] = eventForm.start_time.split(/\s+/);
 
     let [hours, minutes] = timePart.split(":").map(Number);
 
@@ -143,16 +179,36 @@ export default function AddEvent() {
     setEventForm(eventFormInitialState);
   };
 
+  const changedDetails = (form: eventForm): Partial<eventForm> => {
+    return omitBy(form, (value, key) =>
+      isEqual(value, eventFormInitialState[key as keyof eventForm]),
+    );
+  };
+
+  const createEventMutation = useCreateEventMutation();
+
   const handlePublishEvent = async () => {
-    console.log(eventForm);
-    const accessToken = await tokenStorage.getAccessToken();
     try {
-      const result = await apiRequest("/events", {
-        method: "POST",
-        body: eventForm,
-        token: accessToken,
-      });
+      const result = await createEventMutation.mutateAsync(eventForm);
       console.log(result);
+      resetEventForm();
+      router.back();
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
+  const updateEventMutation = useUpdateEventMutation();
+
+  const handleUpdateEvent = async () => {
+    try {
+      const result = await updateEventMutation.mutateAsync({
+        updatedEventDetails: changedDetails(trimSpaces()),
+        eventId: eventParams.id,
+      });
+
+      console.log(result);
+
       resetEventForm();
       router.back();
     } catch (err) {
@@ -197,7 +253,7 @@ export default function AddEvent() {
                   },
                 ]}
               >
-                <Text style={{ flex: 1 }}>{eventForm.eventDate}</Text>
+                <Text style={{ flex: 1 }}>{eventForm.event_date}</Text>
                 <Pressable onPress={() => setShowDatePicker(true)}>
                   <Ionicons
                     name="calendar-outline"
@@ -220,8 +276,7 @@ export default function AddEvent() {
                 ]}
               >
                 <Text style={{ flex: 1 }}>
-                  {eventForm.startTime !== "" &&
-                    format.Time(eventForm.startTime)}
+                  {eventForm.start_time && format.Time(eventForm.start_time)}
                 </Text>
                 <Pressable onPress={() => setShowTimePicker(true)}>
                   <Ionicons
@@ -296,7 +351,7 @@ export default function AddEvent() {
         <View>
           {showDatePicker && (
             <DateTimePicker
-              value={handleDateFormat()}
+              value={eventForm.event_date ? handleDateFormat() : new Date()}
               mode="date"
               display="calendar"
               onValueChange={(_, date) => handleSetDate(date)}
@@ -308,7 +363,7 @@ export default function AddEvent() {
         <View>
           {showTimePicker && (
             <DateTimePicker
-              value={handleTimeFormat()}
+              value={eventForm.start_time ? handleTimeFormat() : new Date()}
               mode="time"
               display="clock"
               onValueChange={(_, time) => handleSetTime(time)}
@@ -324,9 +379,11 @@ export default function AddEvent() {
           { marginBottom: insets.bottom },
         ]}
         disabled={isDisabled}
-        onPress={handlePublishEvent}
+        onPress={!isEditMode ? handlePublishEvent : handleUpdateEvent}
       >
-        <Text style={styles.buttonTxt}>Publish event</Text>
+        <Text style={styles.buttonTxt}>
+          {!isEditMode ? "Publish event" : "Save changes"}
+        </Text>
         <Ionicons
           name="arrow-forward-outline"
           size={18}
@@ -345,7 +402,6 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 20,
     gap: 10,
-    // backgroundColor: "#000000",
   },
   primaryHdr: {
     fontFamily: "gantariExtraBold",

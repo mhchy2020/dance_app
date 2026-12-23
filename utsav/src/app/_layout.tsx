@@ -3,6 +3,8 @@ import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
 import AuthProvider from "@/context/authContext";
 import Loader from "@/components/Loader";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@/lib/queryClient";
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -17,9 +19,16 @@ export default function RootLayout() {
     return <Loader />;
   }
   return (
-    <AuthProvider>
-      <Stack screenOptions={{ headerShown: false }} />
-      <StatusBar style="auto" />
-    </AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: "#fff" },
+          }}
+        />
+        <StatusBar style="auto" />
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }

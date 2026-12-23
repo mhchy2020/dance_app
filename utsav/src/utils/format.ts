@@ -21,4 +21,18 @@ export const format = {
     const formattedHour = hour % 12 || 12;
     return `${formattedHour}:${minutes} ${period}`;
   },
+  DateFormatOne: (eventDate: string) => {
+    const [day, month, year] = eventDate.split("-");
+
+    const formattedDate = new Date(
+      Number(year),
+      Number(month) - 1,
+      Number(day),
+    );
+    return formattedDate.toLocaleDateString("en-AU", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  },
 };

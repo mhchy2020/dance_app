@@ -18,38 +18,8 @@ import { useAuth } from "@/context/authContext";
 import { apiRequest } from "@/api/client";
 import { getEventsResponse } from "@/types/apiResponse";
 import { events, highlights } from "@/types/event";
-
-const dummyEvents = [
-  {
-    description: "First ever Bollywood Kathak",
-    event_date: "20-11-2026",
-    id: "a3401616-1e5e-4233-b983-611dbca65b9e",
-    location: "Harris Park",
-    start_time: "17:00:00",
-    title: "Bollywood Kathak",
-  },
-];
-
-const dummyHighlights = [
-  {
-    description: "Witness this beautiful dance form",
-    event_date: "14-11-2026",
-    id: "a0a4a63e-6523-43db-a029-25ef2a70fc3f",
-    location: "Regents Park",
-    start_time: "10:00:00",
-    title: "Bharatnatyam",
-    image: images.salsa,
-  },
-  {
-    description: "Get ready to move your body",
-    event_date: "10-11-2026",
-    id: "addaaae4-1a1d-4dd1-8d66-4182f0afb927",
-    location: "McDonald Stadium",
-    start_time: null,
-    title: "Zumba Classes",
-    image: images.ballerina,
-  },
-];
+import { useQuery } from "@tanstack/react-query";
+import { getEvents, getHighlights } from "@/api/services/events.api";
 
 export default function Index() {
   const insets = useSafeAreaInsets();
@@ -58,39 +28,30 @@ export default function Index() {
 
   const [searchQuery, setSearchQuery] = useState<string>("");
 
-  const [events, setEvents] = useState<events[]>([]);
-  const [highlights, setHighlights] = useState<highlights[]>([]);
-
   const handleClearSearch = () => setSearchQuery("");
 
-  const getEvents = async () => {
-    const result = await apiRequest<getEventsResponse>(
-      "/events?is_highlight=false",
-      {
-        method: "GET",
-      },
-    );
-    const events = result.data;
-    console.log("[EVENTS]:", events);
-    setEvents(events);
-  };
+  const eventsQuery = useQuery({
+    queryKey: ["events", "upcoming"],
+    queryFn: getEvents,
+    select: (result) => result.data,
+  });
 
-  const getHighlights = async () => {
-    const result = await apiRequest<getEventsResponse>(
-      "/events?is_highlight=true",
-      {
-        method: "GET",
-      },
-    );
-    const highlights = result.data;
-    console.log("[HIGHLIGHTS]:", highlights);
-    setHighlights(highlights);
-  };
+  const highlightsQuery = useQuery({
+    queryKey: ["events", "highlights"],
+    queryFn: getHighlights,
+    select: (result) => result.data,
+  });
 
-  useEffect(() => {
-    getEvents();
-    getHighlights();
-  }, []);
+  if (eventsQuery.isPending) {
+    console.log("REACT QUERY IN PENDING STATUS");
+  }
+
+  if (highlightsQuery.isPending) {
+    console.log("REACT QUERY IN PENDING STATUS");
+  }
+
+  // console.log(" QUERY EVENTS->", eventsQuery.data);
+  // console.log(" QUERY HIGHLIGHTS->", highlightsQuery.data);
 
   return (
     <ScrollView
@@ -200,7 +161,7 @@ export default function Index() {
             marginVertical: 10,
           }}
         >
-          {events.map((e) => (
+          {eventsQuery.data?.map((e) => (
             <EventCard
               key={e.id}
               id={e.id}
@@ -223,7 +184,7 @@ export default function Index() {
       >
         EVENT HIGHLIGHTS
       </Text>
-      <Slider data={highlights} />
+      {highlightsQuery.data && <Slider data={highlightsQuery.data} />}
     </ScrollView>
   );
 }
